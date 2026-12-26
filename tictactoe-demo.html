@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tic-Tac-Toe AI</title>
+<meta name="claude:search" content="Play Tic-Tac-Toe, also known as noughts and crosses, against a computer that uses the Minimax algorithm. Tap a square on the 3 by 3 board and see the win, loss or draw result and a running score.">
+<style>
+:root{--bg:#f7f6f2;--fg:#20231f;--card:#fff;--line:#d9d7cc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151714;--fg:#eceee8;--card:#21241f;--line:#3a3e36;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151714;--fg:#eceee8;--card:#21241f;--line:#3a3e36;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;text-align:center}
+main{max-width:20rem;margin:auto;padding:1rem}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+button{font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer}
+#board button{aspect-ratio:1;font-size:2.5rem;font-weight:700}
+#new{padding:.6rem 1.2rem}
+</style></head><body><main>
+<h1>Tic-Tac-Toe AI</h1>
+<p id="msg" role="status"></p>
+<div id="board"></div>
+<p id="score"></p>
+<button id="new">New game</button>
+</main>
+<script>
+const W=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const $=id=>document.getElementById(id),tally={X:0,O:0,draw:0};
+let b,over;
+function winner(){
+  for(const [x,y,z] of W)if(b[x]&&b[x]===b[y]&&b[x]===b[z])return b[x];
+  return b.every(c=>c)?'draw':null;
+}
+function minimax(ai,depth,alpha,beta){
+  const r=winner();
+  if(r)return r==='O'?10-depth:r==='X'?depth-10:0;
+  let best=ai?-100:100;
+  for(let i=0;i<9;i++){
+    if(b[i])continue;
+    b[i]=ai?'O':'X';
+    const s=minimax(!ai,depth+1,alpha,beta);
+    b[i]='';
+    if(ai){best=Math.max(best,s);alpha=Math.max(alpha,best)}
+    else{best=Math.min(best,s);beta=Math.min(beta,best)}
+    if(beta<=alpha)break;
+  }
+  return best;
+}
+function computer(){
+  let move=-1,best=-100;
+  for(let i=0;i<9;i++){
+    if(b[i])continue;
+    b[i]='O';const s=minimax(false,1,-100,100);b[i]='';
+    if(s>best){best=s;move=i}
+  }
+  b[move]='O';
+}
+function render(){
+  [...$('board').children].forEach((c,i)=>{c.textContent=b[i];c.disabled=over||!!b[i]});
+  $('score').textContent=`Wins ${tally.X} · Losses ${tally.O} · Draws ${tally.draw}`;
+}
+function check(){
+  const r=winner();
+  if(r){over=true;tally[r]++;$('msg').textContent={X:'You win!',O:'You lose!',draw:'It’s a draw!'}[r]}
+  return r;
+}
+function play(i){
+  if(over||b[i])return;
+  b[i]='X';
+  if(!check()){computer();check()}
+  render();
+}
+function reset(){b=Array(9).fill('');over=false;$('msg').textContent='Your turn (X)';render()}
+for(let i=0;i<9;i++){
+  const c=document.createElement('button');c.setAttribute('aria-label','Square '+(i+1));
+  c.onclick=()=>play(i);$('board').append(c);
+}
+$('new').onclick=reset;reset();
+</script></body></html>
